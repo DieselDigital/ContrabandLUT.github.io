@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contraband Class Lookup</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #121822;
+      --muted: #a9b4c2;
+      --text: #e9eef5;
+      --accent: #5cc8ff;
+      --ring: #2a86ff44;
+      --A: #ff0000; /* red */
+      --B: #ffff00; /* yellow */
+      --C: #1e90ff; /* blue */
+      --D: #22c55e; /* green */
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(1200px 800px at 80% -10%, #1b2433 0%, transparent 60%),
+                  radial-gradient(900px 600px at -10% 110%, #15202b 0%, transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(750px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.0));
+      border: 1px solid #2b3647;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      overflow: clip;
+    }
+
+    header { padding: 16px 18px; border-bottom: 1px solid #202938; background: #121822cc; backdrop-filter: blur(6px); }
+    header h1 { margin: 0 0 4px; font-size: 18px; }
+    header p { margin: 0; color: var(--muted); font-size: 12px; }
+
+    main { padding: 18px; display: grid; gap: 12px; background: var(--panel); }
+
+    select, input[type="number"] {
+      background: #0f1520;
+      color: var(--text);
+      border: 1px solid #283245;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .result {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px;
+      border: 1px solid #223047;
+      background: #0c131e;
+      border-radius: 10px;
+      min-height: 32px;
+      margin-top: 4px;
+      font-size: 13px;
+    }
+
+    .badge {
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid currentColor;
+      min-width: 30px;
+      text-align: center;
+    }
+
+    .muted { color: var(--muted); }
+
+    .item-block { border: 1px solid #283245; border-radius: 10px; padding: 8px; background: #0f1520; }
+
+    .top-row { display: flex; gap: 6px; align-items: center; }
+    .top-row select { flex: 0 1 auto; min-width: 200px; }
+    .top-row input { width: 55px; text-align: center; }
+
+    .summary-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid #202938; }
+    .summary { flex: 1; padding: 8px; border: 1px solid #283245; border-radius: 8px; background: #0f1520; font-size: 13px; }
+    .summary-detail { margin: 8px 18px 0; padding: 8px; border: 1px solid #283245; border-radius: 8px; background: #0f1520; font-size: 13px; }
+    .summary-title { font-weight: 700; margin-bottom: 4px; font-size: 13px; color: var(--accent); }
+
+    button {
+      background: var(--A);
+      color: white;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <div class="card" role="application" aria-labelledby="app-title">
+    <header>
+      <h1 id=\"app-title\">Contraband Class Lookup</h1>
+      <p style=\"font-size:12px; color: var(--muted); margin:2px 0 0 0;\">Created by Raylan Givens</p>
+      <p>Use up to 15 entries. Select an item and quantity, and it will show its class.</p>
+    </header>
+    <div class="summary-controls">
+      <div style="flex:1">
+        <div class="summary-title">Charges Summary</div>
+        <div class="summary" id="summaryBox">No items selected yet.</div>
+      </div>
+      <button id="resetBtn">Reset</button>
+    </div>
+    <div class="summary-detail" id="detailBox">
+      <div class="summary-title">Report Summary</div>
+      No line items yet.
+    </div>
+    <main id="blocks"></main>
+  </div>
+
+  <script>
+    const CATALOG = {
+      "Government Official Uniform": "A",
+      "Handcuffs": "A",
+      "Train Key": "A",
+      "Throwable Acid/Gas Bottle": "A",
+      "Molotov": "A",
+      "Syn Package": "B",
+      "Money bags": "B",
+      "Moonshine": "B",
+      "Turbo Syn": "B",
+      "Heroin": "B",
+      "Syn": "B",
+      "Morphine": "C",
+      "Acid": "C",
+      "Bolas and Ammo": "C",
+      "Pipe Charge Dynamite": "C",
+      "Safe Tools": "C",
+      "Lockpicks": "C",
+      "Distillery Pot": "D",
+      "Rubber Tube": "D",
+      "Still Kits": "D",
+      "Copper Pipes": "D",
+      "Condensers": "D",
+      "Opium/Opium Milk": "D",
+      "Horse Stimulants": "D",
+      "Stolen Items": "D",
+      "Liquid Blue": "D"
+    };
+
+    const CLASS_LABELS = { A: "Class A", B: "Class B", C: "Class C", D: "Class D" };
+    const CLASS_COLOR = {
+      A: getComputedStyle(document.documentElement).getPropertyValue('--A').trim(),
+      B: getComputedStyle(document.documentElement).getPropertyValue('--B').trim(),
+      C: getComputedStyle(document.documentElement).getPropertyValue('--C').trim(),
+      D: getComputedStyle(document.documentElement).getPropertyValue('--D').trim(),
+    };
+
+    const blocksEl = document.getElementById('blocks');
+    const summaryBox = document.getElementById('summaryBox');
+    const detailBox = document.getElementById('detailBox');
+    const resetBtn = document.getElementById('resetBtn');
+    const blocks = [];
+
+    function updateSummary() {
+      const totals = {A:0,B:0,C:0,D:0};
+      const details = [];
+      blocks.forEach(b => {
+        const itemName = b.sel.value;
+        const qty = parseInt(b.qty.value)||0;
+        if(itemName && CATALOG[itemName] && qty > 0) {
+          const cls = CATALOG[itemName];
+          totals[cls] += qty;
+          details.push(`${qty}× ${CLASS_LABELS[cls]} | ${itemName}`);
+        }
+      });
+      const parts = Object.keys(totals).filter(c => totals[c]>0).map(c => `${totals[c]} ${CLASS_LABELS[c]}`);
+      summaryBox.textContent = parts.length ? parts.join(', ') : 'No items selected yet.';
+      detailBox.innerHTML = `<div class="summary-title">Report Summary</div>${details.length ? details.join(', ') : 'No line items yet.'}`;
+    }
+
+    function createBlock() {
+      const block = document.createElement('div');
+      block.className = 'item-block';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'top-row';
+
+      const sel = document.createElement('select');
+      sel.innerHTML = '<option value="" selected disabled>— Choose an item —</option>';
+      Object.keys(CATALOG).sort((a,b)=> a.localeCompare(b)).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        sel.appendChild(opt);
+      });
+
+      const qty = document.createElement('input');
+      qty.type = 'number';
+      qty.min = '1';
+      qty.value = '1';
+
+      topRow.appendChild(sel);
+      topRow.appendChild(qty);
+
+      const result = document.createElement('div');
+      result.className = 'result';
+      result.innerHTML = '<span class="muted">No item selected yet.</span>';
+
+      function update() {
+        const itemName = sel.value;
+        if (!itemName) {
+          result.innerHTML = '<span class="muted">No item selected yet.</span>';
+          updateSummary();
+          return;
+        }
+        const cls = (CATALOG[itemName]||'').toUpperCase();
+        if (!cls) {
+          result.innerHTML = `<span class=\"muted\">No class found for \"${itemName}\".</span>`;
+          updateSummary();
+          return;
+        }
+        const badge = `<span class=\"badge\" style=\"color:${CLASS_COLOR[cls]}\">${cls}</span>`;
+        result.innerHTML = `${badge}<div><div style=\"font-weight:700\">${CLASS_LABELS[cls]}</div><div class=\"note\">${itemName} × ${qty.value}</div></div>`;
+        updateSummary();
+      }
+
+      sel.addEventListener('change', update);
+      qty.addEventListener('input', update);
+
+      block.appendChild(topRow);
+      block.appendChild(result);
+      blocks.push({sel, qty, result});
+      return block;
+    }
+
+    for (let i=0;i<15;i++) blocksEl.appendChild(createBlock());
+
+    resetBtn.addEventListener('click', ()=>{
+      blocks.forEach(b => {
+        b.sel.selectedIndex = 0;
+        b.qty.value = '1';
+        b.result.innerHTML = '<span class="muted">No item selected yet.</span>';
+      });
+      updateSummary();
+    });
+  </script>
+</body>
+</html>
